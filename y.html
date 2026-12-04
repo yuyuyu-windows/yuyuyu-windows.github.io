@@ -86,7 +86,7 @@
     <main>
         <form id="youtube-form">
             <label for="youtube-url">URL</label>
-            <input id="youtube-url" name="url" type="url" placeholder="https://www.youtube.com/watch?v=..." required>
+            <input id="youtube-url" name="url" type="text" placeholder="YouTubeのURLまたは動画ID" required>
             <button type="submit">再生</button>
         </form>
         <p id="message" class="message" role="status" aria-live="polite"></p>
@@ -103,6 +103,10 @@
         const videoIdPattern = /^[A-Za-z0-9_-]{11}$/;
 
         function getVideoId(value) {
+            if (videoIdPattern.test(value)) {
+                return value;
+            }
+
             let url;
             try {
                 url = new URL(value);
@@ -154,7 +158,7 @@
             if (videoIdPattern.test(currentVideoId)) {
                 showVideo(currentVideoId);
             } else {
-                message.textContent = "動画IDが正しくありません。YouTubeのURLを入力してください。";
+                message.textContent = "動画IDが正しくありません。YouTubeのURLまたは動画IDを入力してください。";
             }
         }
 
@@ -162,7 +166,7 @@
             event.preventDefault();
             const videoId = getVideoId(input.value.trim());
             if (!videoId) {
-                message.textContent = "有効なYouTubeのURLを入力してください。";
+                message.textContent = "有効なYouTubeのURLまたは動画IDを入力してください。";
                 return;
             }
 
