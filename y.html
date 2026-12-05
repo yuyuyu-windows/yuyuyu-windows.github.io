@@ -86,7 +86,7 @@
     <main>
         <form id="youtube-form">
             <label for="youtube-url">URL</label>
-            <input id="youtube-url" name="url" type="text" placeholder="URLまたは動画ID" required>
+            <input id="youtube-url" name="url" type="text" placeholder="URLまたはID" required>
             <button type="submit">再生</button>
         </form>
         <p id="message" class="message" role="status" aria-live="polite"></p>
@@ -142,7 +142,7 @@
 
             const frame = document.createElement("iframe");
             frame.src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}`;
-            frame.title = "動画プレイヤー";
+            frame.title = "プレイヤー";
             frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
             frame.referrerPolicy = "strict-origin-when-cross-origin";
             frame.allowFullscreen = true;
@@ -158,7 +158,7 @@
             if (videoIdPattern.test(currentVideoId)) {
                 showVideo(currentVideoId);
             } else {
-                message.textContent = "動画IDが正しくありません。URLまたは動画IDを入力してください。";
+                message.textContent = "IDが正しくありません。URLまたはIDを入力してください。";
             }
         }
 
@@ -166,7 +166,7 @@
             event.preventDefault();
             const videoId = getVideoId(input.value.trim());
             if (!videoId) {
-                message.textContent = "有効なURLまたは動画IDを入力してください。";
+                message.textContent = "有効なURLまたはIDを入力してください。";
                 return;
             }
 
