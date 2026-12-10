@@ -71,6 +71,12 @@
             border: 0;
         }
 
+        .playlist-link {
+            display: inline-block;
+            margin-top: 12px;
+            color: #065fd4;
+        }
+
         footer {
             border-top: 1px solid #333;
             margin-top: 24px;
@@ -185,7 +191,10 @@
             form.hidden = true;
             message.textContent = "";
 
-            const params = new URLSearchParams({ list: playlistId });
+            const params = new URLSearchParams({
+                listType: "playlist",
+                list: playlistId
+            });
             const frame = document.createElement("iframe");
             frame.src = `https://www.youtube.com/embed/videoseries?${params}`;
             frame.title = "プレイリストプレイヤー";
@@ -196,7 +205,15 @@
             const wrapper = document.createElement("div");
             wrapper.className = "player";
             wrapper.appendChild(frame);
-            player.replaceChildren(wrapper);
+
+            const playlistLink = document.createElement("a");
+            playlistLink.className = "playlist-link";
+            playlistLink.href = `https://www.youtube.com/playlist?list=${encodeURIComponent(playlistId)}`;
+            playlistLink.target = "_blank";
+            playlistLink.rel = "noopener noreferrer";
+            playlistLink.textContent = "プレイリスト全体をYouTubeで見る";
+
+            player.replaceChildren(wrapper, playlistLink);
         }
 
         const searchParams = new URLSearchParams(window.location.search);
