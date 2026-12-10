@@ -181,13 +181,13 @@
             player.replaceChildren(wrapper);
         }
 
-        function showPlaylist(playlistId, videoId) {
+        function showPlaylist(playlistId) {
             form.hidden = true;
             message.textContent = "";
 
             const params = new URLSearchParams({ list: playlistId });
             const frame = document.createElement("iframe");
-            frame.src = `https://www.youtube.com/embed/${videoId ? encodeURIComponent(videoId) : "videoseries"}?${params}`;
+            frame.src = `https://www.youtube.com/embed/videoseries?${params}`;
             frame.title = "プレイリストプレイヤー";
             frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
             frame.referrerPolicy = "strict-origin-when-cross-origin";
@@ -204,7 +204,7 @@
         const currentPlaylistId = searchParams.get("list");
         if (currentPlaylistId !== null) {
             if (/^[A-Za-z0-9_-]{5,}$/.test(currentPlaylistId)) {
-                showPlaylist(currentPlaylistId, videoIdPattern.test(currentVideoId || "") ? currentVideoId : null);
+                showPlaylist(currentPlaylistId);
             } else {
                 message.textContent = "IDが正しくありません。URLまたはIDを入力してください。";
             }
@@ -228,9 +228,6 @@
 
             if (playlistId) {
                 const params = new URLSearchParams({ list: playlistId });
-                if (videoId) {
-                    params.set("v", videoId);
-                }
                 window.location.href = `${window.location.pathname}?${params}`;
             } else {
                 window.location.href = `${window.location.pathname}?v=${encodeURIComponent(videoId)}`;
