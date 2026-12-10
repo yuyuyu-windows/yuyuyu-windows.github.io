@@ -136,6 +136,34 @@
             return videoId && videoIdPattern.test(videoId) ? videoId : null;
         }
 
+        function getPlaylistId(value) {
+            const trimmed = value.trim();
+            if (/^[A-Za-z0-9_-]{5,}$/.test(trimmed) &&
+                /^(?:PL|UU|LL|FL|RD|OLAK|VL)/.test(trimmed)) {
+                return trimmed;
+            }
+
+            let url;
+            try {
+                url = new URL(trimmed);
+            } catch {
+                return null;
+            }
+
+            if (url.protocol !== "https:" && url.protocol !== "http:") {
+                return null;
+            }
+
+            const host = url.hostname.toLowerCase();
+            if (host !== "youtube.com" && !host.endsWith(".youtube.com") &&
+                host !== "youtu.be" && host !== "www.youtu.be") {
+                return null;
+            }
+
+            const playlistId = url.searchParams.get("list");
+            return playlistId && /^[A-Za-z0-9_-]{5,}$/.test(playlistId) ? playlistId : null;
+        }
+
         function showVideo(videoId) {
             form.hidden = true;
             message.textContent = "";
@@ -153,8 +181,34 @@
             player.replaceChildren(wrapper);
         }
 
-        const currentVideoId = new URLSearchParams(window.location.search).get("v");
-        if (currentVideoId !== null) {
+        function showPlaylist(playlistId, videoId) {
+            form.hidden = true;
+            message.textContent = "";
+
+            const params = new URLSearchParams({ list: playlistId });
+            const frame = document.createElement("iframe");
+            frame.src = `https://www.youtube.com/embed/${videoId ? encodeURIComponent(videoId) : "videoseries"}?${params}`;
+            frame.title = "プレイリストプレイヤー";
+            frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+            frame.referrerPolicy = "strict-origin-when-cross-origin";
+            frame.allowFullscreen = true;
+
+            const wrapper = document.createElement("div");
+            wrapper.className = "player";
+            wrapper.appendChild(frame);
+            player.replaceChildren(wrapper);
+        }
+
+        const searchParams = new URLSearchParams(window.location.search);
+        const currentVideoId = searchParams.get("v");
+        const currentPlaylistId = searchParams.get("list");
+        if (currentPlaylistId !== null) {
+            if (/^[A-Za-z0-9_-]{5,}$/.test(currentPlaylistId)) {
+                showPlaylist(currentPlaylistId, videoIdPattern.test(currentVideoId || "") ? currentVideoId : null);
+            } else {
+                message.textContent = "IDが正しくありません。URLまたはIDを入力してください。";
+            }
+        } else if (currentVideoId !== null) {
             if (videoIdPattern.test(currentVideoId)) {
                 showVideo(currentVideoId);
             } else {
@@ -164,13 +218,23 @@
 
         form.addEventListener("submit", (event) => {
             event.preventDefault();
-            const videoId = getVideoId(input.value.trim());
-            if (!videoId) {
-                message.textContent = "有効なURLまたはIDを入力してください。";
+            const value = input.value.trim();
+            const playlistId = getPlaylistId(value);
+            const videoId = getVideoId(value);
+            if (!playlistId && !videoId) {
+                message.textContent = "有効なURL・IDを入力してください。";
                 return;
             }
 
-            window.location.href = `${window.location.pathname}?v=${encodeURIComponent(videoId)}`;
+            if (playlistId) {
+                const params = new URLSearchParams({ list: playlistId });
+                if (videoId) {
+                    params.set("v", videoId);
+                }
+                window.location.href = `${window.location.pathname}?${params}`;
+            } else {
+                window.location.href = `${window.location.pathname}?v=${encodeURIComponent(videoId)}`;
+            }
         });
     </script>
 </body>
