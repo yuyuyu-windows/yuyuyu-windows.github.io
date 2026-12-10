@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>google</title>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+        }
+
+        header {
+            text-align: center;
+            border-bottom: 4px solid #333;
+            margin-bottom: 32px;
+        }
+
+        h1 {
+            margin: 12px 0;
+            font-size: clamp(32px, 8vw, 56px);
+        }
+
+        main {
+            width: min(800px, calc(100% - 32px));
+            margin: 0 auto;
+            flex: 1;
+            text-align: center;
+        }
+
+        form {
+            display: flex;
+            gap: 8px;
+            margin: 24px auto;
+        }
+
+        input {
+            flex: 1;
+            min-width: 0;
+            padding: 12px;
+            font: inherit;
+        }
+
+        button {
+            padding: 12px 20px;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        .message {
+            min-height: 1.5em;
+            color: #b00020;
+        }
+
+        .player {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            margin: 24px 0;
+            background: #000;
+        }
+
+        .player iframe {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+
+        footer {
+            border-top: 1px solid #333;
+            margin-top: 24px;
+            text-align: center;
+            font-size: 10px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>google</h1>
+    </header>
+    <main>
+        <form id="playlist-form">
+            <label for="playlist-url">URL</label>
+            <input id="playlist-url" name="url" type="text" placeholder="URLまたはID" required>
+            <button type="submit">search</button>
+        </form>
+        <p id="message" class="message" role="status" aria-live="polite"></p>
+        <div id="player"></div>
+    </main>
+    <footer>
+        <p>Made by yuyuyu in 2026</p>
+    </footer>
+    <script>
+        const form = document.getElementById("playlist-form");
+        const input = document.getElementById("playlist-url");
+        const message = document.getElementById("message");
+        const player = document.getElementById("player");
+
+        function getPlaylistId(value) {
+            const trimmed = value.trim();
+            if (/^[A-Za-z0-9_-]{5,}$/.test(trimmed)) {
+                return trimmed;
+            }
+
+            let url;
+            try {
+                url = new URL(trimmed);
+            } catch {
+                return null;
+            }
+
+            if (url.protocol !== "https:" && url.protocol !== "http:") {
+                return null;
+            }
+
+            const host = url.hostname.toLowerCase();
+            if (host !== "youtube.com" && !host.endsWith(".youtube.com")) {
+                return null;
+            }
+
+            const playlistId = url.searchParams.get("list");
+            return playlistId && /^[A-Za-z0-9_-]{5,}$/.test(playlistId)
+                ? playlistId
+                : null;
+        }
+
+        function showPlaylist(playlistId) {
+            form.hidden = true;
+            message.textContent = "";
+
+            const params = new URLSearchParams({
+                listType: "playlist",
+                list: playlistId
+            });
+
+            const frame = document.createElement("iframe");
+            frame.src = `https://www.youtube.com/embed/videoseries?${params}`;
+            frame.title = "YouTubeプレイリスト";
+            frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+            frame.referrerPolicy = "strict-origin-when-cross-origin";
+            frame.allowFullscreen = true;
+
+            const wrapper = document.createElement("div");
+            wrapper.className = "player";
+            wrapper.appendChild(frame);
+            player.replaceChildren(wrapper);
+        }
+
+        const currentPlaylistId = new URLSearchParams(window.location.search).get("list");
+        if (currentPlaylistId !== null) {
+            if (/^[A-Za-z0-9_-]{5,}$/.test(currentPlaylistId)) {
+                showPlaylist(currentPlaylistId);
+            } else {
+                message.textContent = "IDが正しくありません。";
+            }
+        }
+
+        form.addEventListener("submit", (event) => {
+            event.preventDefault();
+            const playlistId = getPlaylistId(input.value);
+            if (!playlistId) {
+                message.textContent = "有効なのURLまたはIDを入力してください。";
+                return;
+            }
+
+            const params = new URLSearchParams({ list: playlistId });
+            window.location.href = `${window.location.pathname}?${params}`;
+        });
+    </script>
+</body>
+</html>

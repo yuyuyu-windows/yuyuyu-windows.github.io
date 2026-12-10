@@ -71,12 +71,6 @@
             border: 0;
         }
 
-        .playlist-link {
-            display: inline-block;
-            margin-top: 12px;
-            color: #065fd4;
-        }
-
         footer {
             border-top: 1px solid #333;
             margin-top: 24px;
@@ -142,34 +136,6 @@
             return videoId && videoIdPattern.test(videoId) ? videoId : null;
         }
 
-        function getPlaylistId(value) {
-            const trimmed = value.trim();
-            if (/^[A-Za-z0-9_-]{5,}$/.test(trimmed) &&
-                /^(?:PL|UU|LL|FL|RD|OLAK|VL)/.test(trimmed)) {
-                return trimmed;
-            }
-
-            let url;
-            try {
-                url = new URL(trimmed);
-            } catch {
-                return null;
-            }
-
-            if (url.protocol !== "https:" && url.protocol !== "http:") {
-                return null;
-            }
-
-            const host = url.hostname.toLowerCase();
-            if (host !== "youtube.com" && !host.endsWith(".youtube.com") &&
-                host !== "youtu.be" && host !== "www.youtu.be") {
-                return null;
-            }
-
-            const playlistId = url.searchParams.get("list");
-            return playlistId && /^[A-Za-z0-9_-]{5,}$/.test(playlistId) ? playlistId : null;
-        }
-
         function showVideo(videoId) {
             form.hidden = true;
             message.textContent = "";
@@ -187,45 +153,8 @@
             player.replaceChildren(wrapper);
         }
 
-        function showPlaylist(playlistId) {
-            form.hidden = true;
-            message.textContent = "";
-
-            const params = new URLSearchParams({
-                listType: "playlist",
-                list: playlistId
-            });
-            const frame = document.createElement("iframe");
-            frame.src = `https://www.youtube.com/embed/videoseries?${params}`;
-            frame.title = "プレイリストプレイヤー";
-            frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
-            frame.referrerPolicy = "strict-origin-when-cross-origin";
-            frame.allowFullscreen = true;
-
-            const wrapper = document.createElement("div");
-            wrapper.className = "player";
-            wrapper.appendChild(frame);
-
-            const playlistLink = document.createElement("a");
-            playlistLink.className = "playlist-link";
-            playlistLink.href = `https://www.youtube.com/playlist?list=${encodeURIComponent(playlistId)}`;
-            playlistLink.target = "_blank";
-            playlistLink.rel = "noopener noreferrer";
-            playlistLink.textContent = "プレイリスト全体をYouTubeで見る";
-
-            player.replaceChildren(wrapper, playlistLink);
-        }
-
-        const searchParams = new URLSearchParams(window.location.search);
-        const currentVideoId = searchParams.get("v");
-        const currentPlaylistId = searchParams.get("list");
-        if (currentPlaylistId !== null) {
-            if (/^[A-Za-z0-9_-]{5,}$/.test(currentPlaylistId)) {
-                showPlaylist(currentPlaylistId);
-            } else {
-                message.textContent = "IDが正しくありません。URLまたはIDを入力してください。";
-            }
-        } else if (currentVideoId !== null) {
+        const currentVideoId = new URLSearchParams(window.location.search).get("v");
+        if (currentVideoId !== null) {
             if (videoIdPattern.test(currentVideoId)) {
                 showVideo(currentVideoId);
             } else {
@@ -235,20 +164,13 @@
 
         form.addEventListener("submit", (event) => {
             event.preventDefault();
-            const value = input.value.trim();
-            const playlistId = getPlaylistId(value);
-            const videoId = getVideoId(value);
-            if (!playlistId && !videoId) {
-                message.textContent = "有効なURL・IDを入力してください。";
+            const videoId = getVideoId(input.value.trim());
+            if (!videoId) {
+                message.textContent = "有効なURLまたはIDを入力してください。";
                 return;
             }
 
-            if (playlistId) {
-                const params = new URLSearchParams({ list: playlistId });
-                window.location.href = `${window.location.pathname}?${params}`;
-            } else {
-                window.location.href = `${window.location.pathname}?v=${encodeURIComponent(videoId)}`;
-            }
+            window.location.href = `${window.location.pathname}?v=${encodeURIComponent(videoId)}`;
         });
     </script>
 </body>
