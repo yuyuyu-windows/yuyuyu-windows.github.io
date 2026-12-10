@@ -33,12 +33,13 @@
 
         form {
             display: flex;
+            flex-direction: column;
             gap: 8px;
             margin: 24px auto;
+            text-align: left;
         }
 
         input {
-            flex: 1;
             min-width: 0;
             padding: 12px;
             font: inherit;
@@ -71,6 +72,37 @@
             border: 0;
         }
 
+        .video-list {
+            display: grid;
+            gap: 8px;
+            padding-left: 1.5em;
+            text-align: left;
+        }
+
+        .video-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px;
+            border: 1px solid #ccc;
+        }
+
+        .video-item img {
+            width: 120px;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+            background: #eee;
+        }
+
+        .video-item button {
+            flex: 1;
+            text-align: left;
+        }
+
+        .help {
+            font-size: 0.9em;
+        }
+
         footer {
             border-top: 1px solid #333;
             margin-top: 24px;
@@ -85,12 +117,15 @@
     </header>
     <main>
         <form id="playlist-form">
-            <label for="playlist-url">URL</label>
-            <input id="playlist-url" name="url" type="text" placeholder="URLまたはID" required>
-            <button type="submit">search</button>
+            <label for="playlist-url">URLまたはID</label>
+            <input id="playlist-url" name="url" type="text" placeholder="https://..." required>
+            <label for="api-key">APIキー</label>
+            <input id="api-key" name="api-key" type="password" autocomplete="off" required>
+            <button type="submit">一覧を表示</button>
         </form>
         <p id="message" class="message" role="status" aria-live="polite"></p>
         <div id="player"></div>
+        <ol id="video-list" class="video-list"></ol>
     </main>
     <footer>
         <p>Made by yuyuyu in 2026</p>
@@ -98,8 +133,10 @@
     <script>
         const form = document.getElementById("playlist-form");
         const input = document.getElementById("playlist-url");
+        const apiKeyInput = document.getElementById("api-key");
         const message = document.getElementById("message");
         const player = document.getElementById("player");
+        const videoList = document.getElementById("video-list");
 
         function getPlaylistId(value) {
             const trimmed = value.trim();
@@ -119,7 +156,8 @@
             }
 
             const host = url.hostname.toLowerCase();
-            if (host !== "youtube.com" && !host.endsWith(".youtube.com")) {
+            if (host !== "youtube.com" && !host.endsWith(".youtube.com") &&
+                host !== "youtu.be" && host !== "www.youtu.be") {
                 return null;
             }
 
@@ -129,18 +167,10 @@
                 : null;
         }
 
-        function showPlaylist(playlistId) {
-            form.hidden = true;
-            message.textContent = "";
-
-            const params = new URLSearchParams({
-                listType: "playlist",
-                list: playlistId
-            });
-
+        function showVideo(videoId, title) {
             const frame = document.createElement("iframe");
-            frame.src = `https://www.youtube.com/embed/videoseries?${params}`;
-            frame.title = "YouTubeプレイリスト";
+            frame.src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}`;
+            frame.title = title;
             frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
             frame.referrerPolicy = "strict-origin-when-cross-origin";
             frame.allowFullscreen = true;
@@ -151,25 +181,124 @@
             player.replaceChildren(wrapper);
         }
 
+        async function fetchPlaylistItems(playlistId, apiKey) {
+            const videos = [];
+            let pageToken = "";
+
+            do {
+                const params = new URLSearchParams({
+                    part: "snippet",
+                    maxResults: "50",
+                    playlistId,
+                    key: apiKey
+                });
+                if (pageToken) {
+                    params.set("pageToken", pageToken);
+                }
+
+                let response;
+                try {
+                    response = await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?${params}`);
+                } catch (error) {
+                    throw new Error("APIに接続できませんでした。ネットワークを確認してください。");
+                }
+
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.error && data.error.message
+                        ? `APIエラー: ${data.error.message}`
+                        : `APIエラー (${response.status})`);
+                }
+
+                for (const item of data.items || []) {
+                    const snippet = item.snippet;
+                    if (snippet) {
+                        videos.push({
+                            id: snippet.resourceId && snippet.resourceId.videoId,
+                            title: snippet.title || "タイトルなし",
+                            thumbnail: snippet.thumbnails &&
+                                (snippet.thumbnails.medium || snippet.thumbnails.default)
+                        });
+                    }
+                }
+
+                pageToken = data.nextPageToken || "";
+                message.textContent = pageToken
+                    ? `${videos.length}件取得しました。続きの一覧を取得中...`
+                    : `${videos.length}件の動画が見つかりました。`;
+            } while (pageToken);
+
+            return videos;
+        }
+
+        function renderVideoList(videos) {
+            const items = videos.map((video) => {
+                const item = document.createElement("li");
+                item.className = "video-item";
+
+                if (video.thumbnail && video.thumbnail.url) {
+                    const image = document.createElement("img");
+                    image.src = video.thumbnail.url;
+                    image.alt = "";
+                    image.loading = "lazy";
+                    item.appendChild(image);
+                }
+
+                const button = document.createElement("button");
+                button.type = "button";
+                button.textContent = video.title;
+                button.disabled = !video.id;
+                if (video.id) {
+                    button.addEventListener("click", () => showVideo(video.id, video.title));
+                }
+                item.appendChild(button);
+                return item;
+            });
+
+            videoList.replaceChildren(...items);
+        }
+
         const currentPlaylistId = new URLSearchParams(window.location.search).get("list");
         if (currentPlaylistId !== null) {
             if (/^[A-Za-z0-9_-]{5,}$/.test(currentPlaylistId)) {
-                showPlaylist(currentPlaylistId);
+                input.value = currentPlaylistId;
             } else {
                 message.textContent = "IDが正しくありません。";
             }
         }
 
-        form.addEventListener("submit", (event) => {
+        form.addEventListener("submit", async (event) => {
             event.preventDefault();
             const playlistId = getPlaylistId(input.value);
             if (!playlistId) {
-                message.textContent = "有効なのURLまたはIDを入力してください。";
+                message.textContent = "有効なURLまたはIDを入力してください。";
                 return;
             }
 
-            const params = new URLSearchParams({ list: playlistId });
-            window.location.href = `${window.location.pathname}?${params}`;
+            const apiKey = apiKeyInput.value.trim();
+            if (!apiKey) {
+                message.textContent = "APIキーを入力してください。";
+                return;
+            }
+            apiKeyInput.value = "";
+
+            const submitButton = form.querySelector('button[type="submit"]');
+            submitButton.disabled = true;
+            message.textContent = "取得中...";
+            player.replaceChildren();
+            videoList.replaceChildren();
+
+            try {
+                const videos = await fetchPlaylistItems(playlistId, apiKey);
+                renderVideoList(videos);
+                const params = new URLSearchParams({ list: playlistId });
+                window.history.replaceState(null, "", `${window.location.pathname}?${params}`);
+            } catch (error) {
+                console.error("取得できませんでした:", error);
+                message.textContent = error.message;
+            } finally {
+                submitButton.disabled = false;
+            }
         });
     </script>
 </body>
