@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snowflake | 検閲を回避</title>
+    <style>
+        :root {
+            --ink: #4a3b69;
+            --ink-deep: #392f54;
+            --snow: #f7f5fa;
+            --lavender: #ebe6f4;
+            --purple: #7a68a6;
+            --teal: #57c7d4;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at 15% 15%, rgba(122, 104, 166, .10), transparent 28rem),
+                linear-gradient(180deg, #fff 0%, var(--snow) 100%);
+            font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+        }
+
+        .topbar {
+            border-bottom: 1px solid rgba(74, 59, 105, .12);
+            background: rgba(255, 255, 255, .92);
+        }
+
+        .nav {
+            width: min(1120px, calc(100% - 40px));
+            height: 76px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--ink-deep);
+            font-size: 22px;
+            font-weight: 800;
+            text-decoration: none;
+        }
+
+        .brand-mark {
+            width: 40px;
+            height: 40px;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            background: var(--ink);
+            color: #fff;
+            font-size: 24px;
+        }
+
+        .nav-link,
+        .cta {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            border-radius: 6px;
+            font-weight: 800;
+            text-decoration: none;
+        }
+
+        .nav-link {
+            padding: 10px 16px;
+            color: var(--ink);
+            border: 1px solid rgba(74, 59, 105, .22);
+        }
+
+        main {
+            width: min(1120px, calc(100% - 40px));
+            margin: 0 auto;
+        }
+
+        .hero {
+            display: grid;
+            grid-template-columns: 1.08fr .92fr;
+            align-items: center;
+            gap: 56px;
+            min-height: 430px;
+            padding: 64px 0;
+        }
+
+        .eyebrow {
+            margin: 0 0 12px;
+            color: var(--purple);
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: .12em;
+        }
+
+        h1 {
+            max-width: 720px;
+            margin: 0 0 18px;
+            color: var(--ink-deep);
+            font-size: clamp(44px, 7vw, 78px);
+            line-height: 1.05;
+            letter-spacing: -.04em;
+        }
+
+        .lead {
+            max-width: 620px;
+            margin: 0 0 28px;
+            font-size: clamp(18px, 2.2vw, 23px);
+            line-height: 1.75;
+        }
+
+        .cta {
+            padding: 13px 22px;
+            background: var(--ink);
+            color: #fff;
+            box-shadow: 0 8px 22px rgba(74, 59, 105, .16);
+        }
+
+        .widget-card {
+            min-height: 340px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(74, 59, 105, .10);
+            border-radius: 18px;
+            background: var(--lavender);
+            box-shadow: 0 18px 50px rgba(74, 59, 105, .10);
+        }
+
+        .widget-card iframe {
+            width: 320px;
+            height: 240px;
+            max-width: calc(100% - 32px);
+            border: 0;
+        }
+
+        .section {
+            display: grid;
+            grid-template-columns: 220px 1fr;
+            gap: 36px;
+            padding: 48px 0;
+            border-top: 1px solid rgba(74, 59, 105, .14);
+        }
+
+        .section h2 {
+            margin: 0;
+            color: var(--ink-deep);
+            font-size: 26px;
+        }
+
+        .section p {
+            margin: 0 0 14px;
+            line-height: 1.9;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-top: 20px;
+        }
+
+        .feature {
+            min-height: 150px;
+            padding: 22px;
+            border-radius: 10px;
+            background: #fff;
+            border: 1px solid rgba(74, 59, 105, .10);
+        }
+
+        .feature strong {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--ink-deep);
+        }
+
+        footer {
+            margin-top: 24px;
+            padding: 28px 20px;
+            text-align: center;
+            color: #fff;
+            background: var(--ink-deep);
+        }
+
+        @media (max-width: 820px) {
+            .nav { width: min(100% - 28px, 1120px); }
+            main { width: min(100% - 28px, 1120px); }
+            .hero { grid-template-columns: 1fr; gap: 28px; padding: 44px 0; }
+            .widget-card { min-height: 300px; }
+            .section { grid-template-columns: 1fr; gap: 18px; }
+            .feature-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <nav class="nav" aria-label="メインナビゲーション">
+            <a class="brand" href="https://snowflake.torproject.org/ja/" target="_blank" rel="noopener noreferrer">
+                <span class="brand-mark" aria-hidden="true">❄</span>
+                <span>Snowflake</span>
+            </a>
+            <a class="nav-link" href="https://snowflake.torproject.org/ja/" target="_blank" rel="noopener noreferrer">公式サイトを見る</a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div>
+                <p class="eyebrow">TOR PROJECT</p>
+                <h1>接続を、自由に。</h1>
+                <p class="lead">Snowflake を使えば、Tor がブロックされている場所でも検閲を回避し、インターネットへの接続を支援できます。</p>
+                <a class="cta" href="https://snowflake.torproject.org/ja/" target="_blank" rel="noopener noreferrer">Snowflakeについて詳しく見る</a>
+            </div>
+
+            <div class="widget-card" aria-label="Snowflake ウィジェット">
+                <iframe src="https://snowflake.torproject.org/embed.html" width="320" height="240" frameborder="0" scrolling="no" title="Snowflake ウィジェット"></iframe>
+            </div>
+        </section>
+
+        <section class="section" id="about">
+            <h2>Snowflakeとは</h2>
+            <div>
+                <p>Snowflake は、検閲下のユーザーをボランティアのプロキシー経由で Tor ネットワークへつなぐ、Tor Project の検閲回避ツールです。ユーザーの通信をビデオ通話や音声通話に見せかけることで、検閲当局による検知を難しくします。</p>
+                <p>検閲されていない場所にいる人がブラウザーのタブを開いたままにすると、その帯域幅を使って他のユーザーの Tor 接続を支援できます。</p>
+                <div class="feature-grid">
+                    <article class="feature">
+                        <strong>検閲を回避</strong>
+                        <span>Tor がブロックされている環境でもネットワークへ接続できます。</span>
+                    </article>
+                    <article class="feature">
+                        <strong>簡単に参加</strong>
+                        <span>ブラウザー拡張機能や埋め込みウィジェットで支援できます。</span>
+                    </article>
+                    <article class="feature">
+                        <strong>分散型の支援</strong>
+                        <span>世界中のボランティアが小さな帯域幅を共有できます。</span>
+                    </article>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        Snowflake | Tor Project
+    </footer>
+</body>
+</html>
